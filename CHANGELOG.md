@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows a loose [Semantic Versioning](https://semver.org/) scheme.
 Releases before 0.2.4 are recorded only as Git tags and GitHub Releases.
 
+## [Unreleased]
+
+### Security
+- Updated Rust dependencies to fix 19 RustSec advisories reported by
+  `cargo audit`: `ctutils` (RUSTSEC-2026-0385), `libsqlite3-sys` / bundled
+  SQLite (RUSTSEC-2026-0459), `quinn-proto` (RUSTSEC-2026-0338, -0339, -0340,
+  -0341, -0342, -0523, -0524), `quinn-udp` (RUSTSEC-2026-0538), `rustls`
+  (RUSTSEC-2026-0346, -0347, -0348, -0349), `rustls-webpki`
+  (RUSTSEC-2026-0382), `webpki-roots` (RUSTSEC-2026-0381), `serde_json`
+  (RUSTSEC-2026-0649, -0650) and `url` (RUSTSEC-2026-0592). The unsoundness
+  warnings for `lru` (RUSTSEC-2026-0253), `rustix` (RUSTSEC-2026-0486) and
+  `tokio` (RUSTSEC-2026-0386) are fixed as well.
+- The SQLite fix required updating TaskChampion from 3.0.1 to 3.2.0. The
+  on-disk replica schema is unchanged and the sync protocol stays compatible.
+
 ## [0.4.0] - 2026-10-03
 
 ### Added
