@@ -57,14 +57,15 @@ SwiftUI-Frontend, Rust-Core via UniFFI, sandboxed, App-Store-tauglich.
   Sortiermenü, standardmäßig aus) — ordnet Aufgaben entlang von Taskwarriors
   nativem `depends`: oben die Voraussetzung (was zuerst erledigt werden muss),
   darunter gleichmäßig eingerückt die Aufgaben, die von ihr abhängen, mit
-  Aufklapp-Symbol (Chevron im Kreis) und einem dezenten Balken in der
-  Akzentfarbe entlang jeder Gruppe. Eine Aufgabe, die von mehreren abhängt,
-  erscheint einmal vollständig und sonst als „siehe oben"-/„siehe
-  unten"-Verweiszeilen; Abhängigkeitszyklen werden markiert. Voraussetzungen,
-  die in der aktuellen Ansicht nicht sichtbar sind, erscheinen als Kopfzeile
-  über ihren abhängigen Aufgaben: offene als ausgegraute „nicht in dieser
-  Ansicht"-Zeile, erledigte durchgestrichen und abgedimmt (auch bei
-  ausgeblendeten erledigten Aufgaben). Tooltips erklären die Zeilen. Zweige
+  Aufklapp-Pfeil und einem dezenten Balken in der Akzentfarbe entlang jeder
+  Gruppe. Es zählen nur offene Voraussetzungen: Erledigte blockieren nicht
+  mehr (wie bei `task blocked`) und bilden deshalb keine Gruppe. Eine Aufgabe,
+  die von mehreren offenen abhängt, erscheint einmal vollständig und sonst als
+  kleine Verweiszeile mit einem Pfeil in Richtung der Hauptzeile;
+  Abhängigkeitszyklen werden markiert. Offene Voraussetzungen, die in der
+  aktuellen Ansicht nicht sichtbar sind, erscheinen als ausgegraute
+  „nicht in dieser Ansicht"-Kopfzeile über ihren abhängigen Aufgaben.
+  Tooltips erklären die Zeilen. Zweige
   auf-/zuklappen, mit ← / → wie im Finder. Reine Darstellung — es wird nichts
   geschrieben.
 - **Abhängigkeiten per Drag & Drop** — Aufgabe B auf Aufgabe A ziehen, damit B

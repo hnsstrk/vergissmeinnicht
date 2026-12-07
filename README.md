@@ -55,13 +55,14 @@ front-end, Rust core via UniFFI, sandboxed, App-Store-friendly.
 - **Dependency tree** (*View ▸ Show Dependencies as Tree*, also in the sort
   menu, off by default) — arranges tasks along Taskwarrior's native `depends`:
   the prerequisite (what has to be done first) on top, the tasks that depend on
-  it indented evenly below, with a circled chevron to expand/collapse and a
-  subtle accent-colored bar along each group. A task that depends on several
-  others appears once in full and as "see above" / "see below" reference rows
-  elsewhere; dependency cycles are flagged. Prerequisites not visible in the
-  current view appear as a header row above their dependent tasks: pending ones
-  as a grayed "not in this view" row, completed ones struck through and dimmed
-  (even when completed tasks are hidden). Tooltips explain the rows.
+  it indented evenly below, with a chevron to expand/collapse and a subtle
+  accent-colored bar along each group. Only open prerequisites count:
+  completed ones no longer block (as in `task blocked`), so they form no group.
+  A task that depends on several open tasks appears once in full and elsewhere
+  as a small reference row with an arrow pointing to it; dependency cycles are
+  flagged. Open prerequisites not visible in the current view appear as a
+  grayed "not in this view" header row above their dependent tasks. Tooltips
+  explain the rows.
   Collapse/expand per branch, with ← / → like in Finder. Pure presentation —
   nothing is written.
 - **Dependencies by drag & drop** — drag task B onto task A to make B depend on

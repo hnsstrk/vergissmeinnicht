@@ -108,18 +108,27 @@ final class DependencyTreeTests: XCTestCase {
         XCTAssertTrue(r[0].hasChildren)
     }
 
-    // 8
-    func testCompletedPrerequisiteNotVisibleIsCompletedRootWithChild() {
+    // 8 — Erledigte Voraussetzungen blockieren nicht (wie `task blocked`) und bilden keine Gruppe.
+    func testCompletedPrerequisiteNotVisibleIsOmitted() {
         let a = task("a", depends: ["d"])
         let r = rows([a], all: [a, task("d", status: .completed)])
-        XCTAssertEqual(ids(r), ["d", "d/a"])
-        XCTAssertEqual(r.map { $0.kind }, [.completed, .task])
+        XCTAssertEqual(ids(r), ["a"])
+        XCTAssertEqual(r.map { $0.kind }, [.task])
+        XCTAssertFalse(r[0].hasChildren)
     }
 
-    func testCompletedPrerequisiteVisibleIsPlainTask() {
+    func testCompletedPrerequisiteVisibleIsNotAParent() {
         let a = task("a", depends: ["d"])
         let r = rows([a, task("d", status: .completed)])
-        XCTAssertEqual(ids(r), ["d", "d/a"])
+        XCTAssertEqual(ids(r), ["a", "d"])
+        XCTAssertTrue(r.allSatisfy { $0.depth == 0 && !$0.hasChildren })
+    }
+
+    func testCompletedPrerequisiteCausesNoReferenceRow() {
+        let b = task("b", depends: ["d", "a"])
+        let a = task("a")
+        let r = rows([b, a], all: [b, a, task("d", status: .completed)])
+        XCTAssertEqual(ids(r), ["a", "a/b"])
         XCTAssertEqual(r.map { $0.kind }, [.task, .task])
     }
 

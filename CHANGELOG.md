@@ -8,6 +8,20 @@ Releases before 0.2.4 are recorded only as Git tags and GitHub Releases.
 
 ## [Unreleased]
 
+### Changed
+- Dependency tree: only open prerequisites form groups. Completed
+  prerequisites no longer block (as in `task blocked`), so they no longer
+  appear as struck-through header rows, and the "see above" rows they caused
+  are gone; their dependent tasks stay in their normal place in the list.
+- Dependency tree: calmer look — a plain gray chevron instead of the filled
+  blue circle, and reference rows in a smaller font with a small arrow towards
+  the full row instead of the words "see above" / "see below".
+
+### Fixed
+- Dependency tree: the accent bar along a group no longer drifts to the right
+  by the sidebar's width (it could cut through task titles); bars now run
+  without gaps past short reference rows.
+
 ### Security
 - Updated Rust dependencies to fix 19 RustSec advisories reported by
   `cargo audit`: `ctutils` (RUSTSEC-2026-0385), `libsqlite3-sys` / bundled
