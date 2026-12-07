@@ -3581,16 +3581,6 @@
         }
       }
     },
-    "Erledigte Voraussetzung": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Completed prerequisite"
-          }
-        }
-      }
-    },
     "%@ — siehe unten": {
       "localizations": {
         "en": {

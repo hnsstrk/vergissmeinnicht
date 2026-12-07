@@ -144,7 +144,7 @@ Path (resolve dynamically, do not hardcode — see the `obsidian-vault` skill):
 $VAULT_PATH/Projekte/vergissmeinnicht/
 ```
 
-- **[[Vergissmeinnicht Projektuebersicht]]** — architecture state, wave history, status. Update on architecture changes, new waves, completed roadmap items.
+- **[[Vergissmeinnicht Projektübersicht]]** — architecture state, wave history, status. Update on architecture changes, new waves, completed roadmap items.
 
 (The backlog is tracked in GitHub Issues, not in the vault — see *Issue Tracking & Backlog* above.)
 
@@ -154,7 +154,7 @@ Append an entry under `## Claude Code Protokoll` in today's daily — format and
 - Changed files with concrete paths
 - FFI changes named explicitly (taskchampion method + Swift call name)
 - Build status (cargo / swift test / xcodebuild)
-- Wiki link to `[[Vergissmeinnicht Projektuebersicht]]`; reference any GitHub issues touched by number (e.g. `#12`)
+- Wiki link to `[[Vergissmeinnicht Projektübersicht]]`; reference any GitHub issues touched by number (e.g. `#12`)
 
 ## Subagent Recipe
 

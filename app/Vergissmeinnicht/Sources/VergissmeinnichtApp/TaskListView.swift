@@ -138,6 +138,9 @@ struct TaskListView: View {
                     )
                 }
             }
+            // Zeilenhöhe = Inhaltshöhe: sonst streckt die List kurze Hinweiszeilen auf ihre
+            // Mindesthöhe, und die Gruppen-Balken im Zeilenhintergrund bekommen Lücken.
+            .environment(\.defaultMinListRowHeight, 1)
             .onKeyPress(.rightArrow) { handleRightArrow(rows, proxy: proxy) }
             .onKeyPress(.leftArrow) { handleLeftArrow(rows, proxy: proxy) }
         }
@@ -159,10 +162,12 @@ struct TaskListView: View {
                 TreeRowFrame(row: row, help: treeHelp(row, lookup: lookup), onToggle: {}) {
                     treeNote(
                         slotWidth: slotWidth, icon: "arrow.turn.down.right", tint: .secondary,
-                        text: mainBelow
-                            ? String(localized: "\(taskLabel(info)) — siehe unten")
-                            : String(localized: "\(taskLabel(info)) — siehe oben")
+                        text: taskLabel(info), trailingIcon: mainBelow ? "arrow.down" : "arrow.up"
                     )
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(mainBelow
+                        ? String(localized: "\(taskLabel(info)) — siehe unten")
+                        : String(localized: "\(taskLabel(info)) — siehe oben"))
                 }
                 .selectionDisabled()
                 .onTapGesture(count: 2) { revealMainRow(of: row.taskUuid, proxy: proxy) }
@@ -183,12 +188,6 @@ struct TaskListView: View {
                 }
                 .selectionDisabled()
                 .onTapGesture(count: 2) { onOpenDetail(row.taskUuid) }
-            case .completed:
-                TreeRowFrame(row: row, help: treeHelp(row, lookup: lookup), onToggle: { toggleCollapse(row) }) {
-                    TaskRowView(task: info, showUrgency: showUrgency, treeSlotWidth: slotWidth).opacity(0.55)
-                }
-                .selectionDisabled()
-                .onTapGesture(count: 2) { onOpenDetail(row.taskUuid) }
             }
         }
     }
@@ -198,26 +197,34 @@ struct TaskListView: View {
     private func treeHelp(_ row: DependencyTreeRow, lookup: [String: TaskInfo]) -> String {
         switch row.kind {
         case .outside: return String(localized: "Voraussetzung außerhalb dieser Ansicht")
-        case .completed: return String(localized: "Erledigte Voraussetzung")
         case .task, .reference, .cycle:
             guard let parent = row.parentUuid.flatMap({ lookup[$0] }) else { return "" }
             return String(localized: "Wird frei, wenn \(cycleLabel(parent)) erledigt ist")
         }
     }
 
-    /// Hinweiszeile im Raster der Baumzeilen: Symbol im ID-Slot, Text bündig mit den Titeln.
-    private func treeNote(slotWidth: CGFloat, icon: String, tint: Color, text: String) -> some View {
+    /// Hinweiszeile im Raster der Baumzeilen: Symbol im ID-Slot, Text bündig mit den Titeln,
+    /// optional ein kleines Richtungssymbol am Ende (Verweiszeilen: Hauptzeile oben/unten).
+    private func treeNote(
+        slotWidth: CGFloat, icon: String, tint: Color, text: String, trailingIcon: String? = nil
+    ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Image(systemName: icon)
                 .font(.caption)
                 .foregroundStyle(tint)
                 .frame(width: slotWidth, alignment: .leading)
             Text(text)
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
+            if let trailingIcon {
+                Image(systemName: trailingIcon)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
@@ -486,23 +493,21 @@ enum TreeLayout {
     static let barEndInset: CGFloat = 6
     /// Mittelsegmente ragen oben/unten über die Zelle, falls die List Abstand lässt.
     static let barOverlap: CGFloat = 1
-    /// Farbe von Balken und Klapp-Icon.
+    /// Farbe der Gruppen-Balken.
     static var accent: Color { Color.accentColor.opacity(0.6) }
 }
 
 /// Rahmen einer Baum-Zeile: feste Einrückung (`depth × 20 pt`), feste Klapp-Icon-Spalte
-/// (auch leer) und „+N"-Zähler. Die Gruppen-Balken der Vorfahren liegen im
-/// `listRowBackground`, der die ganze Zelle füllt — so laufen sie ohne Lücke durch.
-/// Der horizontale Versatz zwischen Zellen- und Inhaltskoordinaten (Zeileneinzug plus
-/// List-Rand) wird je Zeile in globalen Koordinaten gemessen, nicht geraten.
+/// (auch leer) und „+N"-Zähler. Die Gruppen-Balken der Vorfahren liegen im Hintergrund
+/// der Zeile selbst, im selben Koordinatenraum wie die Einrückung — ohne Messung.
+/// Früher lagen sie im `listRowBackground` mit einem über `.global`-Rahmen gemessenen
+/// Versatz; bei eingeblendeter Sidebar saß der Balken in manchen Zeilen um genau deren
+/// Breite zu weit rechts, bei ausgeblendeter stimmte er.
 private struct TreeRowFrame<Content: View>: View {
     let row: DependencyTreeRow
     var help: String = ""
     let onToggle: () -> Void
     @ViewBuilder let content: Content
-
-    @State private var contentMinX: CGFloat = 0
-    @State private var backgroundMinX: CGFloat = 0
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -516,15 +521,12 @@ private struct TreeRowFrame<Content: View>: View {
                     .padding(.top, 4)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { contentMinX = $0 }
+        .background(alignment: .leading) {
+            TreeBarsShape(bars: row.bars).fill(TreeLayout.accent)
+        }
         .help(help)
         .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
         .listRowSeparator(.hidden)
-        .listRowBackground(
-            TreeBarsShape(bars: row.bars, originX: contentMinX - backgroundMinX)
-                .fill(TreeLayout.accent)
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { backgroundMinX = $0 }
-        )
     }
 
     /// Klapp-Icon in fester Spalte auf Höhe der ersten Zeile; das Symbol bleibt
@@ -534,10 +536,9 @@ private struct TreeRowFrame<Content: View>: View {
         Group {
             if row.hasChildren {
                 Button(action: onToggle) {
-                    Image(systemName: "chevron.right.circle.fill")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, TreeLayout.accent)
-                        .font(.system(size: 14))
+                    Image(systemName: "chevron.right")
+                        .foregroundStyle(.secondary)
+                        .font(.system(size: 11, weight: .semibold))
                         .rotationEffect(.degrees(row.hiddenCount > 0 ? 0 : 90))
                         .animation(.snappy(duration: 0.2), value: row.hiddenCount > 0)
                         .frame(width: TreeLayout.indent, height: 20)
@@ -553,17 +554,15 @@ private struct TreeRowFrame<Content: View>: View {
 
 /// Zeichnet je Vorfahren-Ebene einen Balken mittig unter dessen Klapp-Icon. Er beginnt
 /// an der Oberkante der ersten Kindzeile, endet rund `barEndInset` vor der Unterkante
-/// der letzten Nachfahrenzeile und läuft dazwischen über die volle Zellenhöhe.
-/// `originX` ist die x-Position des Inhaltsbeginns in Zellenkoordinaten.
+/// der letzten Nachfahrenzeile und läuft dazwischen über die volle Zeilenhöhe.
 private struct TreeBarsShape: Shape {
     let bars: [TreeBar]
-    let originX: CGFloat
 
     func path(in rect: CGRect) -> Path {
         var path = Path()
         let w = TreeLayout.barWidth
         for (level, bar) in bars.enumerated() {
-            let x = originX + CGFloat(level) * TreeLayout.indent + (TreeLayout.indent - w) / 2
+            let x = rect.minX + CGFloat(level) * TreeLayout.indent + (TreeLayout.indent - w) / 2
             let top = rect.minY - (bar.isStart ? 0 : TreeLayout.barOverlap)
             let bottom = bar.isEnd ? rect.maxY - TreeLayout.barEndInset : rect.maxY + TreeLayout.barOverlap
             guard bottom > top else { continue }

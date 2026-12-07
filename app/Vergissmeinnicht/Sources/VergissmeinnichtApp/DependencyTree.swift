@@ -11,8 +11,6 @@ enum DependencyTreeRowKind: Equatable {
     case cycle
     /// Voraussetzung ist pending, aber durch Filter/Suche nicht sichtbar (Geist, mit Kindern).
     case outside
-    /// Voraussetzung ist erledigt und nicht sichtbar, z. B. `hideCompleted` (Geist, mit Kindern).
-    case completed
 }
 
 /// Abschnitt des Gruppen-Balkens eines Vorfahren in einer Zeile.
@@ -51,14 +49,16 @@ struct DependencyTreeRow: Identifiable, Equatable {
 
 /// Ordnet die sichtbare, bereits gefilterte und sortierte Liste als Baum entlang
 /// `depends` an. Eltern = Voraussetzung, Kinder = Tasks, die von ihr abhängen —
-/// oben steht, was zuerst erledigt werden muss. Nicht sichtbare Voraussetzungen
-/// (pending/recurring oder erledigt) erscheinen als „Geister" mit ihren sichtbaren
-/// Kindern. Reine Funktion ohne eigene Sortierlogik — Geschwister folgen der Position
+/// oben steht, was zuerst erledigt werden muss. Nur offene Voraussetzungen zählen:
+/// Erledigte blockieren in Taskwarrior nichts mehr (`task blocked` ignoriert sie) und
+/// bilden deshalb keine Gruppe. Nicht sichtbare offene Voraussetzungen erscheinen als
+/// „Geister" mit ihren sichtbaren Kindern. Reine Funktion ohne eigene Sortierlogik — Geschwister folgen der Position
 /// in `visible`, ein Geist steht direkt vor seinem ersten Kind.
 enum DependencyTree {
     static func rows(visible: [TaskInfo], all: [TaskInfo], collapsed: Set<String>) -> [DependencyTreeRow] {
         var byUuid: [String: TaskInfo] = [:]
         for t in all { byUuid[t.uuid] = t }
+        for t in visible { byUuid[t.uuid] = t }
         var position: [String: Int] = [:]
         for (i, t) in visible.enumerated() where position[t.uuid] == nil {
             position[t.uuid] = i
@@ -73,13 +73,11 @@ enum DependencyTree {
         for (i, t) in visible.enumerated() where position[t.uuid] == i {
             var seen = Set<String>()
             for dep in t.depends where seen.insert(dep).inserted {
+                // Unbekannte, erledigte und gelöschte Ziele blockieren nicht.
+                guard let info = byUuid[dep],
+                      info.status == .pending || info.status == .recurring else { continue }
                 if position[dep] == nil {
-                    guard let info = byUuid[dep] else { continue }
-                    switch info.status {
-                    case .completed: ghosts[dep] = .completed
-                    case .pending, .recurring: ghosts[dep] = .outside
-                    case .deleted: continue
-                    }
+                    ghosts[dep] = .outside
                     ghostPosition[dep] = min(ghostPosition[dep] ?? i, i)
                 }
                 childrenOf[dep, default: []].append(t.uuid)
